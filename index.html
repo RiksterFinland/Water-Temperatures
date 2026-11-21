@@ -1,4 +1,4 @@
-.<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -134,31 +134,77 @@
   @media (max-width: 600px) { th:nth-child(3), td:nth-child(3) { display: none; } }
 
 /* Lightbox */
-.lightbox { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:1000; justify-content:center; align-items:center; cursor:pointer; }
+.lightbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:1000; justify-content:center; align-items:center; flex-direction:column; }
 .lightbox.active { display:flex; }
-.lightbox img { max-width:90%; max-height:90vh; border-radius:12px; box-shadow:0 8px 40px rgba(0,0,0,0.5); }
-.lightbox-close { position:absolute; top:20px; right:30px; color:#fff; font-size:2.5rem; cursor:pointer; line-height:1; }
+.lightbox img { max-width:90%; max-height:80vh; border-radius:12px; box-shadow:0 8px 40px rgba(0,0,0,0.5); user-select:none; }
+.lightbox-caption { color:#fff; margin-top:12px; font-size:0.95rem; text-align:center; }
+.lightbox-counter { position:absolute; top:24px; left:30px; color:#fff; opacity:0.75; font-size:0.9rem; }
+.lightbox-close { position:absolute; top:14px; right:24px; color:#fff; font-size:2.5rem; cursor:pointer; line-height:1; background:none; border:none; }
+.lightbox-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.15); color:#fff; border:none; font-size:2.2rem; width:52px; height:52px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1; }
+.lightbox-nav:hover { background:rgba(255,255,255,0.3); }
+.lightbox-prev { left:16px; }
+.lightbox-next { right:16px; }
+@media (max-width:600px) { .lightbox-nav { width:42px; height:42px; font-size:1.8rem; } .lightbox img { max-width:100%; } }
 .photo-card img { cursor:pointer; }
-  
+
 </style>
 </head>
 <body>
-<div class="lightbox" id="lightbox" onclick="closeLightbox()">
-  <span class="lightbox-close">&times;</span>
+<div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
+  <span class="lightbox-counter" id="lightbox-counter"></span>
+  <button class="lightbox-close" onclick="closeLightbox()" aria-label="Close">&times;</button>
+  <button class="lightbox-nav lightbox-prev" onclick="showPhoto(-1)" aria-label="Previous">&#8249;</button>
   <img id="lightbox-img" src="" alt="">
+  <div class="lightbox-caption" id="lightbox-caption"></div>
+  <button class="lightbox-nav lightbox-next" onclick="showPhoto(1)" aria-label="Next">&#8250;</button>
 </div>
 
 <script>
+  let photos = [];
+  let current = 0;
+
   function openLightbox(src, alt) {
-    document.getElementById('lightbox-img').src = src;
-    document.getElementById('lightbox-img').alt = alt;
+    photos = Array.from(document.querySelectorAll('.photo-grid img[onclick]'));
+    current = photos.findIndex(img => img.src === src);
+    if (current < 0) current = 0;
+    updateLightbox();
     document.getElementById('lightbox').classList.add('active');
+  }
+  function updateLightbox() {
+    const img = photos[current];
+    const caption = img.closest('.photo-card')?.querySelector('.photo-caption')?.textContent || img.alt;
+    document.getElementById('lightbox-img').src = img.src;
+    document.getElementById('lightbox-img').alt = img.alt;
+    document.getElementById('lightbox-caption').textContent = caption;
+    document.getElementById('lightbox-counter').textContent = (current + 1) + ' / ' + photos.length;
+  }
+  function showPhoto(step) {
+    current = (current + step + photos.length) % photos.length;
+    updateLightbox();
   }
   function closeLightbox() {
     document.getElementById('lightbox').classList.remove('active');
   }
+
+  // Keyboard: arrows and Esc
+  document.addEventListener('keydown', e => {
+    if (!document.getElementById('lightbox').classList.contains('active')) return;
+    if (e.key === 'ArrowLeft') showPhoto(-1);
+    if (e.key === 'ArrowRight') showPhoto(1);
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // Phone: swipe left / right
+  let touchX = null;
+  document.getElementById('lightbox').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+  document.getElementById('lightbox').addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) showPhoto(dx < 0 ? 1 : -1);
+    touchX = null;
+  });
 </script>
-  
+
 <header>
   <h1><span style="font-size: 24px;">💧</span> Live: 2026 Water Temperatures and Observations</h1>
   <p>Latest measurements from local swimming spots, measured with Vaisala Indigo80 + TMP1 probe</p>
@@ -211,7 +257,7 @@
           <td><span class="temp-badge temp-cold">4.05 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Calm water, a lot of small fish in the water. Three other people and us.</td>
         </tr>
-      
+
       <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">52</td>
           <td><div class="location-name">Rajamäki, Nurmijärvi</div><div class="location-note">Sääksi</div></td>
@@ -219,7 +265,7 @@
           <td><span class="temp-badge temp-cold">4.26 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Strong wind and light rain. No other people.</td>
         </tr>
-        
+
       <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">51</td>
           <td><div class="location-name">Katajanokka, Helsinki</div><div class="location-note">Allas Seapool</div></td>
@@ -227,7 +273,7 @@
           <td><span class="temp-badge temp-na">9.0 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Heavy wind and light rain.</td>
         </tr>
-        
+
        <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">50</td>
           <td><div class="location-name">Rajasaari, Helsinki</div><div class="location-note">HKK talviuintipaikka</div></td>
@@ -235,7 +281,7 @@
           <td><span class="temp-badge temp-cold">8.58 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Calm and soft water. Two other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">49</td>
           <td><div class="location-name">Kaivoksela, Vantaa</div><div class="location-note">Vetokannas</div></td>
@@ -243,7 +289,7 @@
           <td><span class="temp-badge temp-cold">9.09 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Calm and clear water. Two other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">48</td>
           <td><div class="location-name">Meri-Pori, Pori</div><div class="location-note">Lampaluoto</div></td>
@@ -251,14 +297,14 @@
           <td><span class="temp-badge temp-cold">8.30 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Calm and clean water. No other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">47</td>
           <td><div class="location-name">Meri-Pori, Pori</div><div class="location-note">Lampaluoto</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">17 Oct · 13:24</td>
           <td><span class="temp-badge temp-cold">9.97 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Calm and clean water. One other person.</td>
-        </tr> 
+        </tr>
 
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">46</td>
@@ -266,8 +312,8 @@
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">10 Oct · 10:49</td>
           <td><span class="temp-badge temp-cool">11.89 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Calm and very clear water. About eight other people.</td>
-        </tr> 
-      
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">45</td>
           <td><div class="location-name">Iso-Melkutin, Räyskälä</div><div class="location-note">Tupla-laavu</div></td>
@@ -275,7 +321,7 @@
           <td><span class="temp-badge temp-cool">12.40 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Ultra clear and very shallow water with soft sand. No other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">44</td>
           <td><div class="location-name">Tuusulanjärvi, Tuusula</div><div class="location-note">Fjällbon uimapaviljonki</div></td>
@@ -283,7 +329,7 @@
           <td><span class="temp-badge temp-cool">12.68 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Light wind, no other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">43</td>
           <td><div class="location-name">Rajasaari, Helsinki</div><div class="location-note">HKK talviuintipaikka</div></td>
@@ -291,7 +337,7 @@
           <td><span class="temp-badge temp-cool">13.79 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Calm water, 7 other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">42</td>
           <td><div class="location-name">Porkkala, Kirkkonummi</div><div class="location-note">Pampskatan</div></td>
@@ -299,7 +345,7 @@
           <td><span class="temp-badge temp-na">13.50 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Very clear water. No other people than us and the dog!</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">41</td>
           <td><div class="location-name">Aurismaa, Rymättylä</div><div class="location-note">Herrankukkaro</div></td>
@@ -307,7 +353,7 @@
           <td><span class="temp-badge temp-cool">15.18 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Calm water wih a lot of fish in it!</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">40</td>
           <td><div class="location-name">Suomenlinna, Helsinki</div><div class="location-note">Länsi-Musta</div></td>
@@ -315,71 +361,71 @@
           <td><span class="temp-badge temp-cool">14.47 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Heavy wind, rough seas with waves. No other people. Air temperature was same than water temperature!</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">39</td>
           <td><div class="location-name">Isoluoto, Kustavi</div><div class="location-note">Haltinkurkku</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">10 Sep · 18:28</td>
           <td><span class="temp-badge temp-cool">16.64 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Still and clean water. No other people.</td>
-        </tr>     
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">38</td>
           <td><div class="location-name">Tervanokka, Järvenpää</div><div class="location-note">Tuusulanjärvi</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">03 Sep · 18:25</td>
           <td><span class="temp-badge temp-cool">18.07 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Small wind, a bit blurry water. 5 other people.</td>
-        </tr>     
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">37</td>
           <td><div class="location-name">Kellokoski, Tuusula</div><div class="location-note">Keravanjoki</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">02 Sep · 18:20</td>
           <td><span class="temp-badge temp-cool">17.00 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Soft and gentle water. 2 other people.</td>
-        </tr>     
-       
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">36</td>
           <td><div class="location-name">Lauttasaari, Helsinki</div><div class="location-note">Särkiniemi</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">27 Aug · 18:09</td>
           <td><span class="temp-badge temp-cool">16.82 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Soft and still water. 10 other people.</td>
-        </tr>     
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">35</td>
           <td><div class="location-name">Sääksi, Rajamäki</div><div class="location-note">Sääksjärvi</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">26 Aug · 19:27</td>
           <td><span class="temp-badge temp-cool">18.11 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clear and still water. 50 other people.</td>
-        </tr>     
-       
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">34</td>
           <td><div class="location-name">Espoo, Luukki</div><div class="location-note">Kaitalampi</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">25 Aug · 17:36</td>
           <td><span class="temp-badge temp-cool">17.88 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clean and clear water. No other people.</td>
-        </tr>     
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">33</td>
           <td><div class="location-name">Espoo, Luukki</div><div class="location-note">Kaitalampi</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">22 Aug · 09:45</td>
           <td><span class="temp-badge temp-cool">18.34 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clean, clear and still water. No other people.</td>
-        </tr>     
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">32</td>
           <td><div class="location-name">Espoo, Luukki</div><div class="location-note">Kaitalampi</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">19 Aug · 17:15</td>
           <td><span class="temp-badge temp-warm">20.00 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clean and clear water. 2 other people.</td>
-        </tr>     
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">31</td>
           <td><div class="location-name">Helsinki, Rajasaari</div><div class="location-note">HKK winter swimming</div></td>
@@ -387,7 +433,7 @@
           <td><span class="temp-badge temp-cool">17.21 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Soft water. 5 other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">30</td>
           <td><div class="location-name">Mäntsälä, Numminen</div><div class="location-note">Mustijoki</div></td>
@@ -395,7 +441,7 @@
           <td><span class="temp-badge temp-cool">19.75 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Gently river flow. 1 other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">29</td>
           <td><div class="location-name">Hämeenlinna</div><div class="location-note">Vanajavesi</div></td>
@@ -403,7 +449,7 @@
           <td><span class="temp-badge temp-warm">20.51 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clean water. 6 other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">28</td>
           <td><div class="location-name">Hämeenlinna, Ahvenisto</div><div class="location-note">Ahvenistonjärvi</div></td>
@@ -411,15 +457,15 @@
           <td><span class="temp-badge temp-cool">19.27 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clear and clean water. 30 people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">27</td>
           <td><div class="location-name">Hyvinkää</div><div class="location-note">Kaukas sand pit</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">09 Aug · 20:00</td>
           <td><span class="temp-badge temp-warm">20.71 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Super clear and blue water. No other people.</td>
-        </tr> 
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">26</td>
           <td><div class="location-name">Lauttasaari, Helsinki</div><div class="location-note">Särkiniemi</div></td>
@@ -427,15 +473,15 @@
           <td><span class="temp-badge temp-cool">15.91 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Strong wind and moderate waves. 7 other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">25</td>
           <td><div class="location-name">Jurmala, Latvia</div><div class="location-note">Bulduru</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">04 Aug · 14:45</td>
           <td><span class="temp-badge temp-na">20-22 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clear water, small waves. Over 100 people.</td>
-        </tr>  
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">24</td>
           <td><div class="location-name">Myllyjärvi, Espoo</div><div class="location-note">Läntinen Myllyjärvi</div></td>
@@ -443,7 +489,7 @@
           <td><span class="temp-badge temp-warm">20.57 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clear and soft water. No other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">23</td>
           <td><div class="location-name">Katajanokka, Helsinki</div><div class="location-note">Mattolaituri</div></td>
@@ -451,7 +497,7 @@
           <td><span class="temp-badge temp-cool">19.18 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Some waves and clear water. 10 other people and one dog.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">22</td>
           <td><div class="location-name">Nuottaniemi, Espoo</div><div class="location-note">Blindudden</div></td>
@@ -459,7 +505,7 @@
           <td><span class="temp-badge temp-cool">19.25 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Small waves and clear water. 4 other people and one dog.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">21</td>
           <td><div class="location-name">Padva, Raasepori</div><div class="location-note">Klobbfjärden</div></td>
@@ -467,7 +513,7 @@
           <td><span class="temp-badge temp-cool">19.40 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Small waves and clear water. 7 other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">20</td>
           <td><div class="location-name">Otalampi, Vihti</div><div class="location-note">Otalampi</div></td>
@@ -475,7 +521,7 @@
           <td><span class="temp-badge temp-warm">20.56 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clean and soft water. 13 other people. Air temperature only 12 °C</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">19</td>
           <td><div class="location-name">Luukki, Espoo</div><div class="location-note">Kaitalampi</div></td>
@@ -483,7 +529,7 @@
           <td><span class="temp-badge temp-warm">21.21 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clear, clean and soft water. 8 other people</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">18</td>
           <td><div class="location-name">Alavojakkala, Tornio</div><div class="location-note">Tampinkoski, Tornionjoki</div></td>
@@ -491,7 +537,7 @@
           <td><span class="temp-badge temp-warm">20.82 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Super clear, clean and flowing river water. No other people</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">17</td>
           <td><div class="location-name">Seskarö, Haaparanta (SWE)</div><div class="location-note"></div>Räpilahti</td>
@@ -499,7 +545,7 @@
           <td><span class="temp-badge temp-cool">18.86 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clear, almost non-salty water. 15 other people and one band!</td>
         </tr>
-       
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">16</td>
           <td><div class="location-name">Alavojakkala, Tornio</div><div class="location-note">Tampinkoski, Tornionjoki</div></td>
@@ -514,8 +560,8 @@
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">14 Jul · 13:00</td>
           <td><span class="temp-badge temp-na">20 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Ultra clear water. About 100 people.</td>
-        </tr> 
-        
+        </tr>
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">14</td>
           <td><div class="location-name">Vaakkoi, Vihti</div><div class="location-note">Saaren Musta</div></td>
@@ -523,7 +569,7 @@
           <td><span class="temp-badge temp-warm">21.35 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Didn't swim but the dog did. Clean water, no other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">13</td>
           <td><div class="location-name">Suomenlinna, Helsinki</div><div class="location-note">Länsi-Musta</div></td>
@@ -531,7 +577,7 @@
           <td><span class="temp-badge temp-cool">16.15 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Clear water, five other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">12</td>
           <td><div class="location-name">Hirvijärvi, Riihimäki</div><div class="location-note">Hirvijärvi</div></td>
@@ -539,7 +585,7 @@
           <td><span class="temp-badge temp-warm">21.38 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Clear water, five other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">11</td>
           <td><div class="location-name">Katajanokka, Helsinki</div><div class="location-note">Mattolaituri</div></td>
@@ -547,7 +593,7 @@
           <td><span class="temp-badge temp-na">17.00 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Small waves, three other people. Old school thermometer.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">10</td>
           <td><div class="location-name">Luukki, Espoo</div><div class="location-note">Kaitalampi</div></td>
@@ -555,7 +601,7 @@
           <td><span class="temp-badge temp-cool">19.85 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Clear water, few other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">9</td>
           <td><div class="location-name">Numminen, Mäntsälä</div><div class="location-note">Mustijoki</div></td>
@@ -563,7 +609,7 @@
           <td><span class="temp-badge temp-na">15.00 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Dark water, no other people. Old school thermometer.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">8</td>
           <td><div class="location-name">Vaakkoi, Vihti</div><div class="location-note">Saaren Musta</div></td>
@@ -571,7 +617,7 @@
           <td><span class="temp-badge temp-warm">20.65 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Clear&soft water, no other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">7</td>
           <td><div class="location-name">Pihlajasaari, Helsinki</div><div class="location-note">Pihlajasaaren sauna</div></td>
@@ -579,7 +625,7 @@
           <td><span class="temp-badge temp-cool">16.74 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Clear water, small amounts of loose flora , no other people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">6</td>
           <td><div class="location-name">Lauttasaari, Helsinki</div><div class="location-note">Särkiniemi</div></td>
@@ -587,7 +633,7 @@
           <td><span class="temp-badge temp-cool">16.89 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Small waves, 7 people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">5</td>
           <td><div class="location-name">Sääksi, Rajamäki</div><div class="location-note">Sääksjärvi</div></td>
@@ -595,7 +641,7 @@
           <td><span class="temp-badge temp-warm">22.75 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Very clear, >35 people.</td>
         </tr>
-                
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">4</td>
           <td><div class="location-name">Myllyjärvi, Espoo</div><div class="location-note">Läntinen Myllyjärvi</div></td>
@@ -603,7 +649,7 @@
           <td><span class="temp-badge temp-warm">23.73 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)">Clear&soft water, >50 people.</td>
         </tr>
-        
+
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">3</td>
           <td><div class="location-name">Suomenlinna, Helsinki</div><div class="location-note">Länsi-Musta</div></td>
@@ -641,7 +687,7 @@
   <div class="legend-item"><div class="legend-dot" style="background:#D0D0D0;border:1px solid #aaaaaa"></div> Not measured with Vaisala instruments</div>
 </div>
 
-  
+
   <!-- ════════════════════════════════════════════════════════
        PHOTOS SECTION
        To add a photo: save the image file (e.g. photo1.jpg) in the
@@ -713,7 +759,7 @@
 <div class="photo-card">
     <img src="Kustavi.jpg" alt="Kustavi"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Haltinkurkku</div>
-  </div>  
+  </div>
 <div class="photo-card">
     <img src="TuusisP9.jpg" alt="TuusisP9"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Tuusulanjärvi</div>
@@ -765,7 +811,7 @@
 <div class="photo-card">
     <img src="LaruP8.jpg" alt="LaruP8"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Särkiniemi</div>
-  </div>  
+  </div>
 <div class="photo-card">
     <img src="Jurmala.jpg" alt="Jurmala"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Jurmala, Bulduru</div>
@@ -793,15 +839,15 @@
   <div class="photo-card">
     <img src="Kaita2.jpeg" alt="Kaitalampi"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Kaitalampi</div>
-  </div> 
+  </div>
   <div class="photo-card">
     <img src="Seskar.jpg" alt="Seskarö"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Seskarö</div>
-  </div> 
+  </div>
   <div class="photo-card">
     <img src="Tamppi.jpg" alt="Tamppi"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Tampinkoski</div>
-  </div> 
+  </div>
   <div class="photo-card">
     <img src="SääksiP7.jpg" alt="SääksiP7"onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Sääksjärvi</div>
@@ -865,17 +911,17 @@
 </div>
 
 <div class="section-title">💬 Feedback and wishes</div>
-<iframe data-tally-src="https://tally.so/embed/q4eZzd?alignLeft=1&hideTitle=1&transparentBackground=1" 
-  loading="lazy" 
-  width="100%" 
-  height="300" 
-  frameborder="0" 
-  marginheight="0" 
-  marginwidth="0" 
+<iframe data-tally-src="https://tally.so/embed/q4eZzd?alignLeft=1&hideTitle=1&transparentBackground=1"
+  loading="lazy"
+  width="100%"
+  height="300"
+  frameborder="0"
+  marginheight="0"
+  marginwidth="0"
   title="Feedback">
 </iframe>
 <script>var d=document,w="https://tally.so/widgets/embed.js",v=function(){"undefined"!=typeof Tally?Tally.loadEmbeds():d.querySelectorAll("iframe[data-tally-src]:not([src])").forEach((function(e){e.src=e.dataset.tallySrc}))};if("undefined"!=typeof Tally)v();else if(d.querySelector('script[src="'+w+'"]')==null){var s=d.createElement("script");s.src=w,s.onload=v,s.onerror=v,d.body.appendChild(s);}</script>
-  
+
 <div class="section-title">🌡️ Official calibrated measurement equipment</div>
 <div class="photo-grid">
   <div class="photo-card">
