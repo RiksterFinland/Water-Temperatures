@@ -138,25 +138,35 @@
 .lightbox.active { display:flex; }
 .lightbox img { max-width:90%; max-height:80vh; border-radius:12px; box-shadow:0 8px 40px rgba(0,0,0,0.5); user-select:none; }
 .lightbox-caption { color:#fff; margin-top:12px; font-size:0.95rem; text-align:center; }
-.lightbox-counter { position:absolute; top:24px; left:30px; color:#fff; opacity:0.75; font-size:0.9rem; }
 .lightbox-close { position:absolute; top:14px; right:24px; color:#fff; font-size:2.5rem; cursor:pointer; line-height:1; background:none; border:none; }
 .lightbox-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.15); color:#fff; border:none; font-size:2.2rem; width:52px; height:52px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1; }
 .lightbox-nav:hover { background:rgba(255,255,255,0.3); }
 .lightbox-prev { left:16px; }
 .lightbox-next { right:16px; }
 @media (max-width:600px) { .lightbox-nav { width:42px; height:42px; font-size:1.8rem; } .lightbox img { max-width:100%; } }
+/* Lightbox: info box that follows the mouse (computers) */
+.lightbox-tip { position:fixed; pointer-events:none; display:none; background:rgba(255,255,255,0.96); color:#1a1a18; border-radius:10px; padding:10px 12px; max-width:260px; font-size:0.85rem; line-height:1.45; z-index:1001; box-shadow:0 4px 16px rgba(0,0,0,0.35); }
+.lightbox-tip .tip-place { color:#5F5E5A; font-size:0.78rem; }
+.lightbox-tip .tip-head, .lightbox-info .tip-head { margin:4px 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-weight:600; }
+.lightbox-tip .temp-badge, .lightbox-info .temp-badge { font-size:0.9rem; }
+/* Lightbox: info below the photo (phones and tablets) */
+.lightbox-info { display:none; color:#fff; max-width:90%; margin-top:6px; font-size:0.85rem; line-height:1.45; text-align:center; }
+.lightbox-info .tip-head { justify-content:center; }
+@media (hover:hover) { .lightbox img { cursor:none; } }
+@media (hover:none) { .lightbox-info { display:block; } .lightbox img { max-height:65vh; } }
 .photo-card img { cursor:pointer; }
 
 </style>
 </head>
 <body>
 <div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
-  <span class="lightbox-counter" id="lightbox-counter"></span>
   <button class="lightbox-close" onclick="closeLightbox()" aria-label="Close">&times;</button>
   <button class="lightbox-nav lightbox-prev" onclick="showPhoto(-1)" aria-label="Previous">&#8249;</button>
   <img id="lightbox-img" src="" alt="">
   <div class="lightbox-caption" id="lightbox-caption"></div>
+  <div class="lightbox-info" id="lightbox-info"></div>
   <button class="lightbox-nav lightbox-next" onclick="showPhoto(1)" aria-label="Next">&#8250;</button>
+  <div class="lightbox-tip" id="lightbox-tip"></div>
 </div>
 
 <script>
@@ -176,7 +186,25 @@
     document.getElementById('lightbox-img').src = img.src;
     document.getElementById('lightbox-img').alt = img.alt;
     document.getElementById('lightbox-caption').textContent = caption;
-    document.getElementById('lightbox-counter').textContent = (current + 1) + ' / ' + photos.length;
+    const info = photoInfo(img);
+    document.getElementById('lightbox-tip').innerHTML = info;
+    document.getElementById('lightbox-info').innerHTML = info;
+  }
+
+  // Finds the table row whose # equals the photo's data-row and builds the info text
+  function photoInfo(img) {
+    const n = img.dataset.row;
+    if (!n) return '';
+    const tr = Array.from(document.querySelectorAll('#temp-table tbody tr'))
+      .find(r => r.cells[0] && r.cells[0].textContent.trim() === n);
+    if (!tr) return '';
+    const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const name = tr.querySelector('.location-name')?.textContent.trim() || '';
+    const note = tr.querySelector('.location-note')?.textContent.trim() || '';
+    const place = note ? name + ' · ' + note : name;
+    return '<div class="tip-place">' + esc(place) + '</div>' +
+           '<div class="tip-head"><span>' + esc(tr.cells[2].textContent.trim()) + '</span>' + tr.cells[3].innerHTML + '</div>' +
+           '<div>' + esc(tr.cells[4].textContent.trim()) + '</div>';
   }
   function showPhoto(step) {
     current = (current + step + photos.length) % photos.length;
@@ -184,7 +212,22 @@
   }
   function closeLightbox() {
     document.getElementById('lightbox').classList.remove('active');
+    document.getElementById('lightbox-tip').style.display = 'none';
   }
+
+  // Info box follows the mouse over the photo
+  const lbImg = document.getElementById('lightbox-img');
+  const lbTip = document.getElementById('lightbox-tip');
+  lbImg.addEventListener('mousemove', e => {
+    if (!lbTip.innerHTML) return;
+    lbTip.style.display = 'block';
+    let x = e.clientX + 16, y = e.clientY + 16;
+    if (x + lbTip.offsetWidth > window.innerWidth - 8) x = e.clientX - lbTip.offsetWidth - 16;
+    if (y + lbTip.offsetHeight > window.innerHeight - 8) y = e.clientY - lbTip.offsetHeight - 16;
+    lbTip.style.left = x + 'px';
+    lbTip.style.top = y + 'px';
+  });
+  lbImg.addEventListener('mouseleave', () => { lbTip.style.display = 'none'; });
 
   // Keyboard: arrows and Esc
   document.addEventListener('keydown', e => {
@@ -540,7 +583,7 @@
 
         <tr>
           <td style="color:var(--text-muted);font-size:0.8rem">17</td>
-          <td><div class="location-name">Seskarö, Haaparanta (SWE)</div><div class="location-note"></div>Räpilahti</td>
+          <td><div class="location-name">Seskarö, Haaparanta (SWE)</div><div class="location-note">Räpilahti</div></td>
           <td style="font-size:0.82rem;color:var(--text-muted);white-space:nowrap">16 Jul · 11:30</td>
           <td><span class="temp-badge temp-cool">18.86 °C</span></td>
           <td style="font-size:0.85rem;color:var(--text-muted)"> Clear, almost non-salty water. 15 other people and one band!</td>
@@ -701,211 +744,211 @@
 <div class="section-title">📸 Photos from the spots</div>
 <div class="photo-grid">
 <div class="photo-card">
-    <img src="SaaksiP11.jpeg" alt="SaaksiP11"onclick="openLightbox(this.src, this.alt)">
+    <img src="SaaksiP11.jpeg" alt="SaaksiP11" data-row="53" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Sääksi</div>
   </div>
 <div class="photo-card">
-    <img src="Sääksi11.jpg" alt="Sääksi11"onclick="openLightbox(this.src, this.alt)">
+    <img src="Sääksi11.jpg" alt="Sääksi11" data-row="52" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Sääksi</div>
   </div>
 <div class="photo-card">
-    <img src="Allas.jpg" alt="Allas"onclick="openLightbox(this.src, this.alt)">
+    <img src="Allas.jpg" alt="Allas" data-row="51" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Allas Seapool</div>
   </div>
 <div class="photo-card">
-    <img src="HKK11.jpg" alt="HKK11"onclick="openLightbox(this.src, this.alt)">
+    <img src="HKK11.jpg" alt="HKK11" data-row="50" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">HKK talviuintipaikka</div>
   </div>
 <div class="photo-card">
-    <img src="Kaivoksela.jpg" alt="Kaivoksela"onclick="openLightbox(this.src, this.alt)">
+    <img src="Kaivoksela.jpg" alt="Kaivoksela" data-row="49" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Vetokannas</div>
   </div>
 <div class="photo-card">
-    <img src="Lampaluoto2.jpg" alt="Lampa2"onclick="openLightbox(this.src, this.alt)">
+    <img src="Lampaluoto2.jpg" alt="Lampa2" data-row="48" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Lampaluoto</div>
   </div>
 <div class="photo-card">
-    <img src="Lampaluoto1.jpg" alt="Lampa1"onclick="openLightbox(this.src, this.alt)">
+    <img src="Lampaluoto1.jpg" alt="Lampa1" data-row="47" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Lampaluoto</div>
   </div>
 <div class="photo-card">
-    <img src="Ahven.jpg" alt="Ahven"onclick="openLightbox(this.src, this.alt)">
+    <img src="Ahven.jpg" alt="Ahven" data-row="46" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Apparan rantasauna</div>
   </div>
 <div class="photo-card">
-    <img src="Melkutin.jpg" alt="Melkutin"onclick="openLightbox(this.src, this.alt)">
+    <img src="Melkutin.jpg" alt="Melkutin" data-row="45" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Iso-Melkutin</div>
   </div>
 <div class="photo-card">
-    <img src="fjällbo.jpg" alt="fjällbo"onclick="openLightbox(this.src, this.alt)">
+    <img src="fjällbo.jpg" alt="fjällbo" data-row="44" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Fjällbon uimalaituri</div>
   </div>
 <div class="photo-card">
-    <img src="HKK.jpg" alt="HKK"onclick="openLightbox(this.src, this.alt)">
+    <img src="HKK.jpg" alt="HKK" data-row="43" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">HKK talviuintipaikka</div>
   </div>
 <div class="photo-card">
-    <img src="Porkkala.jpg" alt="Porkkala"onclick="openLightbox(this.src, this.alt)">
+    <img src="Porkkala.jpg" alt="Porkkala" data-row="42" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Pampskatan</div>
   </div>
 <div class="photo-card">
-    <img src="Airismaa.jpg" alt="Airismaa"onclick="openLightbox(this.src, this.alt)">
+    <img src="Airismaa.jpg" alt="Airismaa" data-row="41" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Herrankukkaro</div>
   </div>
 <div class="photo-card">
-    <img src="SuokkiP9.jpg" alt="SuokkiP9"onclick="openLightbox(this.src, this.alt)">
+    <img src="SuokkiP9.jpg" alt="SuokkiP9" data-row="40" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Länsi-Musta</div>
   </div>
 <div class="photo-card">
-    <img src="Kustavi.jpg" alt="Kustavi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Kustavi.jpg" alt="Kustavi" data-row="39" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Haltinkurkku</div>
   </div>
 <div class="photo-card">
-    <img src="TuusisP9.jpg" alt="TuusisP9"onclick="openLightbox(this.src, this.alt)">
+    <img src="TuusisP9.jpg" alt="TuusisP9" data-row="38" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Tuusulanjärvi</div>
   </div>
 <div class="photo-card">
-    <img src="Keravanjoki.jpg" alt="Keravanjoki"onclick="openLightbox(this.src, this.alt)">
+    <img src="Keravanjoki.jpg" alt="Keravanjoki" data-row="37" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Keravanjoki</div>
   </div>
 <div class="photo-card">
-    <img src="LaruP83.jpg" alt="LaruP83"onclick="openLightbox(this.src, this.alt)">
+    <img src="LaruP83.jpg" alt="LaruP83" data-row="36" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Särkiniemi</div>
   </div>
 <div class="photo-card">
-    <img src="SääksiP83.jpg" alt="SääksiP83"onclick="openLightbox(this.src, this.alt)">
+    <img src="SääksiP83.jpg" alt="SääksiP83" data-row="35" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Sääksjärvi</div>
   </div>
 <div class="photo-card">
-    <img src="KaitaP84.jpg" alt="KaitaP84"onclick="openLightbox(this.src, this.alt)">
+    <img src="KaitaP84.jpg" alt="KaitaP84" data-row="34" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Kaitalampi</div>
   </div>
 <div class="photo-card">
-    <img src="KaitaP83.jpg" alt="KaitaP83"onclick="openLightbox(this.src, this.alt)">
+    <img src="KaitaP83.jpg" alt="KaitaP83" data-row="33" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Kaitalampi</div>
   </div>
 <div class="photo-card">
-    <img src="KaitaP82.jpeg" alt="KaitaP82"onclick="openLightbox(this.src, this.alt)">
+    <img src="KaitaP82.jpeg" alt="KaitaP82" data-row="32" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Kaitalampi</div>
   </div>
 <div class="photo-card">
-    <img src="Rajis.jpeg" alt="Rajis"onclick="openLightbox(this.src, this.alt)">
+    <img src="Rajis.jpeg" alt="Rajis" data-row="31" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">HKK, Rajasaari</div>
   </div>
 <div class="photo-card">
-    <img src="MustiP8.jpeg" alt="MustiP8"onclick="openLightbox(this.src, this.alt)">
+    <img src="MustiP8.jpeg" alt="MustiP8" data-row="30" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Mustijoki</div>
   </div>
 <div class="photo-card">
-    <img src="Hämis2.jpg" alt="Hämis2"onclick="openLightbox(this.src, this.alt)">
+    <img src="Hämis2.jpg" alt="Hämis2" data-row="29" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Vanajavesi</div>
   </div>
 <div class="photo-card">
-    <img src="Hämis.jpg" alt="Hämis"onclick="openLightbox(this.src, this.alt)">
+    <img src="Hämis.jpg" alt="Hämis" data-row="28" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Ahvenisto</div>
   </div>
 <div class="photo-card">
-    <img src="Hiekkis.jpg" alt="Hiekkis"onclick="openLightbox(this.src, this.alt)">
+    <img src="Hiekkis.jpg" alt="Hiekkis" data-row="27" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Kaukas, sand pit</div>
   </div>
 <div class="photo-card">
-    <img src="LaruP8.jpg" alt="LaruP8"onclick="openLightbox(this.src, this.alt)">
+    <img src="LaruP8.jpg" alt="LaruP8" data-row="26" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Särkiniemi</div>
   </div>
 <div class="photo-card">
-    <img src="Jurmala.jpg" alt="Jurmala"onclick="openLightbox(this.src, this.alt)">
+    <img src="Jurmala.jpg" alt="Jurmala" data-row="25" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Jurmala, Bulduru</div>
   </div>
 <div class="photo-card">
-    <img src="MyllisP8.jpeg" alt="Myllis"onclick="openLightbox(this.src, this.alt)">
+    <img src="MyllisP8.jpeg" alt="Myllis" data-row="24" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Myllyjärvi</div>
   </div>
   <div class="photo-card">
-    <img src="KatajanokkaP8.jpeg" alt="Katajanokka"onclick="openLightbox(this.src, this.alt)">
+    <img src="KatajanokkaP8.jpeg" alt="Katajanokka" data-row="23" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Katajanokka</div>
   </div>
   <div class="photo-card">
-    <img src="Matliden.jpg" alt="Matliden"onclick="openLightbox(this.src, this.alt)">
+    <img src="Matliden.jpg" alt="Matliden" data-row="22" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Nuottaniemi</div>
   </div>
   <div class="photo-card">
-    <img src="Padva.jpeg" alt="Padva"onclick="openLightbox(this.src, this.alt)">
+    <img src="Padva.jpeg" alt="Padva" data-row="21" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Padva</div>
   </div>
   <div class="photo-card">
-    <img src="Ota.jpeg" alt="Otalampi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Ota.jpeg" alt="Otalampi" data-row="20" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Otalampi</div>
   </div>
   <div class="photo-card">
-    <img src="Kaita2.jpeg" alt="Kaitalampi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Kaita2.jpeg" alt="Kaitalampi" data-row="19" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Kaitalampi</div>
   </div>
   <div class="photo-card">
-    <img src="Seskar.jpg" alt="Seskarö"onclick="openLightbox(this.src, this.alt)">
+    <img src="Seskar.jpg" alt="Seskarö" data-row="17" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Seskarö</div>
   </div>
   <div class="photo-card">
-    <img src="Tamppi.jpg" alt="Tamppi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Tamppi.jpg" alt="Tamppi" data-row="16" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Tampinkoski</div>
   </div>
   <div class="photo-card">
-    <img src="SääksiP7.jpg" alt="SääksiP7"onclick="openLightbox(this.src, this.alt)">
+    <img src="SääksiP7.jpg" alt="SääksiP7" data-row="15" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Sääksjärvi</div>
   </div>
   <div class="photo-card">
-    <img src="VaakkoiP72.jpg" alt="VaakkoiP72"onclick="openLightbox(this.src, this.alt)">
+    <img src="VaakkoiP72.jpg" alt="VaakkoiP72" data-row="14" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Musta ja Saaren Musta</div>
   </div>
   <div class="photo-card">
-    <img src="SuokkiP7_2.jpg" alt="SuokkiP7_2"onclick="openLightbox(this.src, this.alt)">
+    <img src="SuokkiP7_2.jpg" alt="SuokkiP7_2" data-row="13" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Länsi-Musta</div>
   </div>
   <div class="photo-card">
-    <img src="Hirvi.jpeg" alt="Hirvi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Hirvi.jpeg" alt="Hirvi" data-row="12" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Hirvijärvi</div>
   </div>
   <div class="photo-card">
-    <img src="Kataja.jpeg" alt="Kataja"onclick="openLightbox(this.src, this.alt)">
+    <img src="Kataja.jpeg" alt="Kataja" data-row="11" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Katajanokka</div>
   </div>
   <div class="photo-card">
-    <img src="Kaita.jpeg" alt="Kaita"onclick="openLightbox(this.src, this.alt)">
+    <img src="Kaita.jpeg" alt="Kaita" data-row="10" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Kaitalampi</div>
   </div>
   <div class="photo-card">
-    <img src="Musti.jpeg" alt="Musti"onclick="openLightbox(this.src, this.alt)">
+    <img src="Musti.jpeg" alt="Musti" data-row="9" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Mustijoki</div>
   </div>
   <div class="photo-card">
-    <img src="Vaakkoi.jpeg" alt="Vaakkoi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Vaakkoi.jpeg" alt="Vaakkoi" data-row="8" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Saaren Musta</div>
   </div>
   <div class="photo-card">
-    <img src="Pihlis.jpeg" alt="Pihlis"onclick="openLightbox(this.src, this.alt)">
+    <img src="Pihlis.jpeg" alt="Pihlis" data-row="7" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Pihlajasaari</div>
   </div>
   <div class="photo-card">
-    <img src="SärkiP7.jpeg" alt="SärkiP7"onclick="openLightbox(this.src, this.alt)">
+    <img src="SärkiP7.jpeg" alt="SärkiP7" data-row="6" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Lauttasaari</div>
   </div>
     <div class="photo-card">
-    <img src="Saaksi.jpeg" alt="Sääksi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Saaksi.jpeg" alt="Sääksi" data-row="5" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Sääksi</div>
   </div>
   <div class="photo-card">
-    <img src="Myllis.jpeg" alt="Myllyjärvi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Myllis.jpeg" alt="Myllyjärvi" data-row="4" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Myllyjärvi</div>
   </div>
   <div class="photo-card">
-    <img src="Suokki.jpeg" alt="Suomenlinna"onclick="openLightbox(this.src, this.alt)">
+    <img src="Suokki.jpeg" alt="Suomenlinna" data-row="3" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Suomenlinna</div>
   </div>
   <div class="photo-card">
-    <img src="Laru.jpeg" alt="Nuottaniemi"onclick="openLightbox(this.src, this.alt)">
+    <img src="Laru.jpeg" alt="Nuottaniemi" data-row="2" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Nuottaniemi</div>
   </div>
   <div class="photo-card">
-    <img src="Nuottis.jpeg" alt="Lauttasaari"onclick="openLightbox(this.src, this.alt)">
+    <img src="Nuottis.jpeg" alt="Lauttasaari" data-row="1" onclick="openLightbox(this.src, this.alt)">
     <div class="photo-caption">Lauttasaari</div>
   </div>
 </div>
